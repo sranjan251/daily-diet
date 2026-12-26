@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "buttons-ctas": {
+      "commit": "83597134ba8ff59838270f94d7ac7282ffa3b54d",
+      "computedHash": "988f272e3a6011035a0359a0e8f3284ce1dac45ae8d5cb766315fe661c4fa93a",
+      "skillPath": "skills/07-by-ui-element/buttons-ctas/SKILL.md",
+      "source": "dylantarre/animation-principles",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

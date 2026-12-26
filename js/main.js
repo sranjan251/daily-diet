@@ -73,6 +73,23 @@
     countIo.observe(el);
   });
 
+  // Click ripple feedback on buttons
+  document.querySelectorAll(".btn, .icon-btn").forEach(function (btn) {
+    btn.addEventListener("click", function (event) {
+      var rect = btn.getBoundingClientRect();
+      var size = Math.max(rect.width, rect.height) * 2;
+      var ripple = document.createElement("span");
+      ripple.className = "ripple";
+      ripple.style.width = ripple.style.height = size + "px";
+      ripple.style.left = event.clientX - rect.left - size / 2 + "px";
+      ripple.style.top = event.clientY - rect.top - size / 2 + "px";
+      btn.appendChild(ripple);
+      ripple.addEventListener("animationend", function () {
+        ripple.remove();
+      });
+    });
+  });
+
   // Book a Consultation -> send details via WhatsApp (static site, no backend)
   var form = document.getElementById("appointment-form");
   form.addEventListener("submit", function (event) {
