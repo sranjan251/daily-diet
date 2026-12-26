@@ -22,5 +22,5 @@ fi
 
 rsync -rltzv ${DRY[@]+"${DRY[@]}"} ${RSH[@]+"${RSH[@]}"} \
   --exclude .DS_Store --exclude .git --exclude _old-tooplate-build --exclude deploy.sh --exclude .claude \
-  --exclude .agents --exclude .unslop-anything --exclude skills-lock.json \
+  --exclude .agents --exclude .unslop-anything --exclude .impeccable --exclude skills-lock.json --exclude tests \
   ./ "$DEST/public_html/"

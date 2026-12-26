@@ -9,23 +9,36 @@
   document.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  // Mobile menu toggle
+  // Mobile menu: closes from its button, the backdrop, Escape or any link
+  var DESKTOP_NAV = "(min-width:1081px)"; // keep in step with the nav breakpoint in style.css
   var toggle = document.getElementById("nav-toggle");
   var links = document.getElementById("nav-links");
-  toggle.addEventListener("click", function () {
-    var open = links.classList.toggle("open");
+  var backdrop = document.getElementById("nav-backdrop");
+  var behindMenu = document.querySelectorAll("main, .footer, .whatsapp-float");
+  var setMenu = function (open) {
+    links.classList.toggle("open", open);
+    backdrop.classList.toggle("open", open);
     toggle.setAttribute("aria-expanded", open);
-    toggle.innerHTML = open
-      ? '<svg width="24" height="24"><use href="#i-close"/></svg>'
-      : '<svg width="24" height="24"><use href="#i-menu"/></svg>';
+    toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    toggle.querySelector("use").setAttribute("href", open ? "#i-close" : "#i-menu");
+    behindMenu.forEach(function (el) { el.inert = open; });
+  };
+  toggle.addEventListener("click", function () {
+    var open = !links.classList.contains("open");
+    links.classList.add("animated");
+    setMenu(open);
+    if (open) links.querySelector("a").focus();
   });
-  links.querySelectorAll("a").forEach(function (a) {
-    a.addEventListener("click", function () {
-      links.classList.remove("open");
-      toggle.setAttribute("aria-expanded", false);
-      toggle.innerHTML = '<svg width="24" height="24"><use href="#i-menu"/></svg>';
-    });
+  backdrop.addEventListener("click", function () { setMenu(false); });
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape" || !links.classList.contains("open")) return;
+    setMenu(false);
+    toggle.focus();
   });
+  links.addEventListener("click", function (event) {
+    if (event.target.closest("a")) setMenu(false);
+  });
+  window.matchMedia(DESKTOP_NAV).addEventListener("change", function () { setMenu(false); });
 
   // Reveal-on-scroll
   var revealEls = document.querySelectorAll(".reveal");
@@ -90,20 +103,48 @@
     });
   });
 
-  // Book a Consultation -> send details via WhatsApp (static site, no backend)
+  // Book a Consultation -> hand the details to WhatsApp (static site, no backend)
   var form = document.getElementById("appointment-form");
+  var status = document.getElementById("form-status");
+  var CHECKED = ["name", "phone", "email", "date"];
+  var now = new Date();
+  var today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map(function (n) { return String(n).padStart(2, "0"); })
+    .join("-");
+  document.getElementById("date").min = today;
+
+  var showErrors = function (errors, names) {
+    names.forEach(function (name) {
+      document.getElementById(name + "-error").textContent = errors[name] || "";
+      document.getElementById(name).setAttribute("aria-invalid", Boolean(errors[name]));
+    });
+  };
+  var readForm = function () { return Object.fromEntries(new FormData(form)); };
+
+  // Once a field has been flagged, clear its message as soon as it is fixed
+  form.addEventListener("input", function (event) {
+    if (event.target.getAttribute("aria-invalid") !== "true") return;
+    showErrors(Booking.validate(readForm(), today), [event.target.name]);
+  });
+
   form.addEventListener("submit", function (event) {
     event.preventDefault();
-    var lines = [
-      "New consultation request from dailydiet.neovertx.com:",
-      "Name: " + document.getElementById("name").value,
-      "Phone: " + document.getElementById("phone").value,
-      "Email: " + document.getElementById("email").value,
-      "Preferred date: " + document.getElementById("date").value,
-      "Service: " + document.getElementById("service-select").value,
-      "Message: " + document.getElementById("message").value,
-    ];
-    var text = encodeURIComponent(lines.join("\n"));
-    window.location.href = "https://wa.me/918668711889?text=" + text;
+    var booking = readForm();
+    var errors = Booking.validate(booking, today);
+    showErrors(errors, CHECKED);
+    var firstBad = CHECKED.find(function (name) { return errors[name]; });
+    if (firstBad) {
+      status.textContent = "";
+      document.getElementById(firstBad).focus();
+      return;
+    }
+    var url = "https://wa.me/918668711889?text=" + encodeURIComponent(Booking.message(booking));
+    status.innerHTML =
+      "<p><strong>One step left: press Send in WhatsApp.</strong></p>" +
+      "<p>Your details are filled in, but Sejal only gets them once you send the message.</p>" +
+      '<a target="_blank" rel="noopener">WhatsApp didn\'t open? Open it here</a>';
+    status.querySelector("a").href = url;
+    status.scrollIntoView({ block: "nearest" });
+    window.open(url, "_blank", "noopener");
   });
 })();
